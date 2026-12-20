@@ -91,13 +91,11 @@ local function applyOldSchool()
         setAnim(idleFolder:FindFirstChild("Animation1"), IDS.idle1)
         setAnim(idleFolder:FindFirstChild("Animation2"), IDS.idle2)
     end
-
-    -- Force reload Animate
+    
     animate.Disabled = true
     task.wait(0.06)
     animate.Disabled = false
 
-    -- Nudge Humanoid state để animation áp dụng ngay
     if hum then
         pcall(function()
             hum:ChangeState(Enum.HumanoidStateType.Landed)
@@ -110,7 +108,6 @@ local function applyOldSchool()
     return true
 end
 
--- Auto reapply sau respawn
 player.CharacterAdded:Connect(function()
     task.wait(0.6)
     if player:GetAttribute(ATTR_LAST) then
@@ -118,7 +115,6 @@ player.CharacterAdded:Connect(function()
     end
 end)
 
--- Auto apply lần đầu
 task.defer(function()
     task.wait(0.5)
     applyOldSchool()
