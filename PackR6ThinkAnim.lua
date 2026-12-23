@@ -1,19 +1,41 @@
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
-local IDS = {
-    idle1    = "rbxassetid://137273817835971",
-    idle2    = "rbxassetid://137273817835971",
-    run      = "rbxassetid://70841708593861",
-    walk     = "rbxassetid://93952528577974",
-    jump     = "rbxassetid://79534551779955",
-    fall     = "rbxassetid://93811344606236",
-    climb    = "rbxassetid://114158755065309",
-    swim     = "rbxassetid://99559196758012",
-    swimidle = "rbxassetid://99559196758012",
+local CATALOG_IDS = {
+    idle1    = 137273817835971,
+    idle2    = 137273817835971,
+    run      = 70841708593861,
+    walk     = 93952528577974,
+    jump     = 79534551779955,
+    fall     = 93811344606236,
+    climb    = 114158755065309,
+    swim     = 99559196758012,
+    swimidle = 99559196758012,
 }
 
+local RESOLVED_IDS = {}
 local ATTR_LAST = "R6ThinkPack_Applied"
+
+local function resolveRawIds()
+    local cache = {}
+    for key, catId in pairs(CATALOG_IDS) do
+        if cache[catId] then
+            RESOLVED_IDS[key] = cache[catId]
+        else
+            local ok, objs = pcall(function()
+                return game:GetObjects("rbxassetid://" .. tostring(catId))
+            end)
+            if ok and objs and objs[1] then
+                local anim = objs[1]:FindFirstChildWhichIsA("Animation", true)
+                if anim and anim.AnimationId ~= "" then
+                    RESOLVED_IDS[key] = anim.AnimationId
+                    cache[catId] = anim.AnimationId
+                end
+                objs[1]:Destroy()
+            end
+        end
+    end
+end
 
 local function waitForAnimate(char)
     for _ = 1, 40 do
@@ -58,7 +80,11 @@ local function stopAllTracks(hum)
     end
 end
 
-local function applyOldSchool()
+local function applyR6Think()
+    if next(RESOLVED_IDS) == nil then
+        resolveRawIds()
+    end
+
     local char = player.Character or player.CharacterAdded:Wait()
     local animate = waitForAnimate(char)
     if not animate then
@@ -78,18 +104,18 @@ local function applyOldSchool()
     local swimIdleObj = ensureAnim(animate:FindFirstChild("swimidle"), "SwimIdle")
     local idleFolder  = animate:FindFirstChild("idle")
 
-    setAnim(runObj,      IDS.run)
-    setAnim(walkObj,     IDS.walk)
-    setAnim(jumpObj,     IDS.jump)
-    setAnim(fallObj,     IDS.fall)
-    setAnim(climbObj,    IDS.climb)
-    setAnim(swimObj,     IDS.swim)
-    setAnim(swimIdleObj, IDS.swimidle)
+    setAnim(runObj,      RESOLVED_IDS.run)
+    setAnim(walkObj,     RESOLVED_IDS.walk)
+    setAnim(jumpObj,     RESOLVED_IDS.jump)
+    setAnim(fallObj,     RESOLVED_IDS.fall)
+    setAnim(climbObj,    RESOLVED_IDS.climb)
+    setAnim(swimObj,     RESOLVED_IDS.swim)
+    setAnim(swimIdleObj, RESOLVED_IDS.swimidle)
 
     if idleFolder then
         ensureIdleSlots(idleFolder, 2)
-        setAnim(idleFolder:FindFirstChild("Animation1"), IDS.idle1)
-        setAnim(idleFolder:FindFirstChild("Animation2"), IDS.idle2)
+        setAnim(idleFolder:FindFirstChild("Animation1"), RESOLVED_IDS.idle1)
+        setAnim(idleFolder:FindFirstChild("Animation2"), RESOLVED_IDS.idle2)
     end
     
     animate.Disabled = true
@@ -111,11 +137,11 @@ end
 player.CharacterAdded:Connect(function()
     task.wait(0.6)
     if player:GetAttribute(ATTR_LAST) then
-        applyOldSchool()
+        applyR6Think()
     end
 end)
 
 task.defer(function()
     task.wait(0.5)
-    applyOldSchool()
+    applyR6Think()
 end)
